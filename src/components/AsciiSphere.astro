@@ -1,0 +1,211 @@
+<canvas class="ascii-sphere" aria-hidden="true"></canvas>
+
+<style>
+  .ascii-sphere {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: min(208px, 30%);
+    aspect-ratio: 1;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (max-width: 640px) {
+    .ascii-sphere {
+      position: static;
+      float: right;
+      width: 116px;
+      margin: 8px -4px 4px 8px;
+      shape-outside: circle(50%);
+      shape-margin: 6px;
+    }
+  }
+</style>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>(".ascii-sphere");
+  const ctx = canvas?.getContext("2d");
+
+  if (canvas && ctx) {
+    const RAMP = " .:-=+*#%@";
+    const LEVELS = 7;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+    let w = 0;
+    let h = 0;
+    let dpr = 1;
+    let fontSize = 8;
+    let cw = 5;
+    let ch = 8;
+    let cols = 0;
+    let rows = 0;
+    let radius = 1;
+    let start = 0;
+    let raf = 0;
+    let visible = true;
+    let palette: string[] = [];
+    let accentFlash = "";
+    // Pointer position in client coordinates; null falls back to an orbiting light.
+    let pointer: { x: number; y: number } | null = null;
+    let lx = 0.6;
+    let ly = -0.6;
+    let ripples: { x: number; y: number; t: number }[] = [];
+    let downAt: { x: number; y: number } | null = null;
+
+    const root = document.documentElement;
+
+    function buildPalette() {
+      // Brightness steps are alpha ramps of the site's accent so both themes follow the CSS variables.
+      const accent = getComputedStyle(root).getPropertyValue("--accent").trim() || "#c2410c";
+      palette = [];
+      for (let i = 0; i < LEVELS; i++) {
+        const k = i / (LEVELS - 1);
+        const alpha = 0.3 + 0.7 * k;
+        palette.push(`color-mix(in oklab, ${accent} ${Math.round(alpha * 100)}%, transparent)`);
+      }
+      accentFlash = getComputedStyle(root).getPropertyValue("--fg").trim() || "#000";
+    }
+
+    function resize() {
+      const r = canvas!.getBoundingClientRect();
+      w = r.width;
+      h = r.height;
+      if (!w) return;
+      dpr = Math.min(2, devicePixelRatio || 1);
+      canvas!.width = Math.round(w * dpr);
+      canvas!.height = Math.round(h * dpr);
+      fontSize = w < 150 ? 6 : 8.5;
+      cw = fontSize * 0.6;
+      ch = fontSize * 1.04;
+      cols = Math.floor(w / cw);
+      rows = Math.floor(h / ch);
+      radius = Math.min(w, h) / 2 - 1;
+    }
+
+    function frame(now: number) {
+      raf = 0;
+      if (!w) resize();
+      if (!w || !visible || document.hidden) return;
+      if (!start) start = now;
+      const t = (now - start) / 1000;
+
+      let tx: number;
+      let ty: number;
+      const r = canvas!.getBoundingClientRect();
+      if (pointer) {
+        tx = clamp((pointer.x - r.left - w / 2) / (w * 0.9), -1.5, 1.5);
+        ty = clamp((pointer.y - r.top - h / 2) / (h * 0.9), -1.5, 1.5);
+      } else if (reduced.matches) {
+        tx = 0.6;
+        ty = -0.6;
+      } else {
+        const a = t * 0.4;
+        tx = Math.cos(a) * 0.85;
+        ty = -0.45 + Math.sin(a * 0.8) * 0.35;
+      }
+      lx += (tx - lx) * 0.07;
+      ly += (ty - ly) * 0.07;
+      const n = Math.hypot(lx, ly, 0.8);
+      const Lx = lx / n;
+      const Ly = ly / n;
+      const Lz = 0.8 / n;
+
+      ripples = ripples.filter((p) => now - p.t < 1500);
+      const intro = reduced.matches ? 1 : Math.min(1, t / 0.9);
+      const buckets: number[][] = Array.from({ length: LEVELS + 1 }, () => []);
+      const ox = w / 2;
+      const oy = h / 2;
+      const x0 = (w - cols * cw) / 2 + cw / 2;
+      const y0 = (h - rows * ch) / 2 + ch / 2;
+      const top = RAMP.length - 1;
+
+      const glyphs: string[][] = Array.from({ length: LEVELS + 1 }, () => []);
+      for (let j = 0; j < rows; j++) {
+        const y = y0 + j * ch;
+        const ny = (y - oy) / radius;
+        for (let i = 0; i < cols; i++) {
+          const x = x0 + i * cw;
+          const nx = (x - ox) / radius;
+          const d = nx * nx + ny * ny;
+          if (d > 1) continue;
+          const nz = Math.sqrt(1 - d);
+          const lambert = Math.max(0, nx * Lx + ny * Ly + nz * Lz);
+          const v = 0.07 + 0.93 * lambert;
+          let glyph = RAMP[Math.round(v * top)];
+          let level = Math.min(LEVELS - 1, (v * LEVELS) | 0);
+          for (const p of ripples) {
+            const front = ((now - p.t) / 1000) * 1.6;
+            if (Math.abs(Math.hypot(nx - p.x, ny - p.y) - front) < 0.08) {
+              glyph = (i * 7 + j * 3 + ((now / 80) | 0)) & 1 ? "1" : "0";
+              level = LEVELS;
+            }
+          }
+          if (intro < 1 && Math.random() > intro) glyph = RAMP[1 + ((Math.random() * top) | 0)];
+          if (glyph === " ") continue;
+          buckets[level].push(x, y);
+          glyphs[level].push(glyph);
+        }
+      }
+
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx!.clearRect(0, 0, w, h);
+      ctx!.font = `500 ${fontSize}px "IBM Plex Mono", monospace`;
+      ctx!.textAlign = "center";
+      ctx!.textBaseline = "middle";
+      for (let b = 0; b <= LEVELS; b++) {
+        ctx!.fillStyle = b === LEVELS ? accentFlash : palette[b];
+        const pts = buckets[b];
+        for (let k = 0; k < glyphs[b].length; k++) ctx!.fillText(glyphs[b][k], pts[k * 2], pts[k * 2 + 1]);
+      }
+      schedule();
+    }
+
+    function schedule() {
+      if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
+    }
+
+    buildPalette();
+    resize();
+    schedule();
+
+    // Re-theme when the theme toggle flips the class on <html>.
+    new MutationObserver(buildPalette).observe(root, { attributes: true, attributeFilter: ["class"] });
+    new ResizeObserver(() => {
+      resize();
+      schedule();
+    }).observe(canvas);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      schedule();
+    }).observe(canvas);
+    document.addEventListener("visibilitychange", schedule);
+
+    const track = (e: PointerEvent) => {
+      pointer = { x: e.clientX, y: e.clientY };
+      schedule();
+    };
+    window.addEventListener("pointermove", track, { passive: true });
+    window.addEventListener("pointerdown", track, { passive: true });
+    document.addEventListener("pointerleave", () => (pointer = null));
+    window.addEventListener("pointercancel", () => (pointer = null));
+    window.addEventListener("pointerup", (e) => {
+      if (e.pointerType !== "mouse") pointer = null;
+    });
+
+    canvas.addEventListener("pointerdown", (e) => {
+      downAt = { x: e.clientX, y: e.clientY };
+    });
+    canvas.addEventListener("pointerup", (e) => {
+      if (downAt && Math.abs(e.clientX - downAt.x) + Math.abs(e.clientY - downAt.y) < 8) {
+        const r = canvas.getBoundingClientRect();
+        ripples.push({ x: (e.clientX - r.left - w / 2) / radius, y: (e.clientY - r.top - h / 2) / radius, t: performance.now() });
+        schedule();
+      }
+      downAt = null;
+    });
+    canvas.addEventListener("pointercancel", () => (downAt = null));
+  }
+</script>
