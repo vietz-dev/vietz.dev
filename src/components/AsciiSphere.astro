@@ -1,4 +1,5 @@
 <canvas class="ascii-sphere" aria-hidden="true"></canvas>
+<canvas class="ascii-pulse" aria-hidden="true"></canvas>
 
 <style>
   .ascii-sphere {
@@ -10,6 +11,16 @@
     touch-action: pan-y;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* z-index -1 sits above the root background and below all page content. */
+  .ascii-pulse {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    pointer-events: none;
   }
 
   @media (max-width: 640px) {
@@ -27,8 +38,22 @@
 <script>
   const canvas = document.querySelector<HTMLCanvasElement>(".ascii-sphere");
   const ctx = canvas?.getContext("2d");
+  const pulseCanvas = document.querySelector<HTMLCanvasElement>(".ascii-pulse");
+  const pctx = pulseCanvas?.getContext("2d");
 
-  if (canvas && ctx) {
+  if (canvas && ctx && pulseCanvas && pctx) {
+    // Approved settings: ring starts at the sphere centre, is invisible on the back,
+    // and leaves the sphere as a pulse of dots.
+    const ORBIT_MS = 800; // ring travel from front pole (theta 0) to the antipode (theta pi)
+    const PULSE_SPEED = 550; // px/s
+    const REACH = 1.0; // fraction of the distance to the farthest viewport corner
+    const STRENGTH = 0.6; // peak dot opacity
+    const DOT_GAP = 13; // px between dots along the ring
+    type Run = { t: number; maxR: number };
+    let runs: Run[] = [];
+    let vw = 0;
+    let vh = 0;
+    let pdpr = 1;
     const RAMP = " .:-=+*#%@";
     const LEVELS = 7;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -48,18 +73,19 @@
     let visible = true;
     let palette: string[] = [];
     let accentFlash = "";
+    let accent = "#c2410c";
     // Pointer position in client coordinates; null falls back to an orbiting light.
     let pointer: { x: number; y: number } | null = null;
     let lx = 0.6;
     let ly = -0.6;
-    let ripples: { x: number; y: number; t: number }[] = [];
+    let ripples: { t: number }[] = [];
     let downAt: { x: number; y: number } | null = null;
 
     const root = document.documentElement;
 
     function buildPalette() {
       // Brightness steps are alpha ramps of the site's accent so both themes follow the CSS variables.
-      const accent = getComputedStyle(root).getPropertyValue("--accent").trim() || "#c2410c";
+      accent = getComputedStyle(root).getPropertyValue("--accent").trim() || "#c2410c";
       palette = [];
       for (let i = 0; i < LEVELS; i++) {
         const k = i / (LEVELS - 1);
@@ -85,10 +111,51 @@
       radius = Math.min(w, h) / 2 - 1;
     }
 
+    function resizePulse() {
+      vw = innerWidth;
+      vh = innerHeight;
+      pdpr = Math.min(2, devicePixelRatio || 1);
+      pulseCanvas!.width = Math.round(vw * pdpr);
+      pulseCanvas!.height = Math.round(vh * pdpr);
+    }
+
+    function drawPulse(now: number) {
+      pctx!.setTransform(pdpr, 0, 0, pdpr, 0, 0);
+      pctx!.clearRect(0, 0, vw, vh);
+      runs = runs.filter((p) => ((now - p.t - ORBIT_MS) / 1000) * PULSE_SPEED < p.maxR + 20);
+      pctx!.fillStyle = accent;
+      const cr = canvas!.getBoundingClientRect();
+      const cx = cr.left + cr.width / 2;
+      const cy = cr.top + cr.height / 2;
+      for (const p of runs) {
+        const front = ((now - p.t - ORBIT_MS) / 1000) * PULSE_SPEED;
+        if (front <= 0) continue;
+        // Two trailing rings behind the front, fading with distance travelled.
+        for (let k = 0; k < 3; k++) {
+          const r = front - k * 11;
+          if (r < 4) continue;
+          const alpha = STRENGTH * (1 - front / (p.maxR + 20)) * [1, 0.55, 0.25][k];
+          if (alpha <= 0.01) continue;
+          pctx!.globalAlpha = alpha;
+          const n = Math.max(8, Math.round((2 * Math.PI * r) / DOT_GAP));
+          const off = k * 0.5;
+          for (let i = 0; i < n; i++) {
+            const a = ((i + off) / n) * 2 * Math.PI;
+            pctx!.beginPath();
+            pctx!.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, k === 0 ? 1.7 : 1.3, 0, 2 * Math.PI);
+            pctx!.fill();
+          }
+        }
+      }
+      pctx!.globalAlpha = 1;
+    }
+
     function frame(now: number) {
       raf = 0;
       if (!w) resize();
-      if (!w || !visible || document.hidden) return;
+      if (document.hidden) return;
+      drawPulse(now);
+      if (!w || (!visible && !runs.length)) return;
       if (!start) start = now;
       const t = (now - start) / 1000;
 
@@ -113,7 +180,7 @@
       const Ly = ly / n;
       const Lz = 0.8 / n;
 
-      ripples = ripples.filter((p) => now - p.t < 1500);
+      ripples = ripples.filter((p) => now - p.t < ORBIT_MS);
       const intro = reduced.matches ? 1 : Math.min(1, t / 0.9);
       const buckets: number[][] = Array.from({ length: LEVELS + 1 }, () => []);
       const ox = w / 2;
@@ -137,8 +204,10 @@
           let glyph = RAMP[Math.round(v * top)];
           let level = Math.min(LEVELS - 1, (v * LEVELS) | 0);
           for (const p of ripples) {
-            const front = ((now - p.t) / 1000) * 1.6;
-            if (Math.abs(Math.hypot(nx - p.x, ny - p.y) - front) < 0.08) {
+            // The ring is a circle of angular radius theta around the front pole;
+            // theta past pi/2 is on the back, which stays invisible.
+            const theta = (Math.PI * (now - p.t)) / ORBIT_MS;
+            if (Math.abs(Math.acos(nz) - theta) < 0.085 / Math.max(0.3, nz)) {
               glyph = (i * 7 + j * 3 + ((now / 80) | 0)) & 1 ? "1" : "0";
               level = LEVELS;
             }
@@ -164,11 +233,13 @@
     }
 
     function schedule() {
-      if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
+      if (!raf && (visible || runs.length) && !document.hidden) raf = requestAnimationFrame(frame);
     }
 
     buildPalette();
     resize();
+    resizePulse();
+    addEventListener("resize", resizePulse);
     schedule();
 
     // Re-theme when the theme toggle flips the class on <html>.
@@ -201,7 +272,14 @@
     canvas.addEventListener("pointerup", (e) => {
       if (downAt && Math.abs(e.clientX - downAt.x) + Math.abs(e.clientY - downAt.y) < 8) {
         const r = canvas.getBoundingClientRect();
-        ripples.push({ x: (e.clientX - r.left - w / 2) / radius, y: (e.clientY - r.top - h / 2) / radius, t: performance.now() });
+        const now = performance.now();
+        ripples.push({ t: now });
+        if (!reduced.matches) {
+          const ox = r.left + r.width / 2;
+          const oy = r.top + r.height / 2;
+          const maxR = Math.max(Math.hypot(ox, oy), Math.hypot(vw - ox, oy), Math.hypot(ox, vh - oy), Math.hypot(vw - ox, vh - oy)) * REACH;
+          runs.push({ t: now, maxR });
+        }
         schedule();
       }
       downAt = null;
