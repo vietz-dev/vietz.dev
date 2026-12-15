@@ -38,7 +38,7 @@ Visitors may arrive after seeing a `@vietz.dev` email address or the domain. The
 
 ## Evidence on Hand
 
-- Existing introduction and profile: `src/pages/index.astro`, `src/pages/cv.astro`, `public/llms.txt`.
+- Existing introduction and profile: `src/pages/index.astro`, `src/cv/cv.yaml` (source of the CV page and PDF), `public/llms.txt`.
 - Existing WorkTime listing: `src/pages/projects.astro`; live product: `https://worktime.vietz.dev`.
 - DevProxy documentation: `/Users/justinv/Workspace/devproxy/docs/content/docs/`. It documents a CLI that gives development services in Git worktrees predictable local HTTPS URLs and manages their routing through Caddy.
 - Existing writing: `src/content/blog/`.

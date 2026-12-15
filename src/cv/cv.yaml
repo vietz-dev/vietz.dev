@@ -1,0 +1,93 @@
+# The one place to edit the CV.
+#
+# Both the CV page (/cv, src/pages/cv.astro) and the PDF download
+# (/CV_EN.pdf, built from src/cv/cv.typ) are generated from this file
+# on every build, so they always show the same facts.
+#
+# The schema in src/cv/cv.ts checks this file during the build: a missing
+# or misspelled field stops the build with a message naming it.
+#
+# Order matters: entries appear in the order they are listed here.
+
+name: Justin Vietz
+title: Senior Software Developer
+location: Münster, Germany
+email: justin@vietz.dev
+
+# Contact links shown in the PDF header. The CV page leaves them out,
+# because the site footer already links every profile.
+links:
+  - label: vietz.dev
+    url: https://vietz.dev
+  - label: linkedin.com/in/justin-vietz
+    url: https://www.linkedin.com/in/justin-vietz
+  - label: github.com/vietz-dev
+    url: https://github.com/vietz-dev
+
+# Short profile under the name. Delete the field to hide it everywhere.
+summary: >-
+  I am a full-stack developer building thoughtful web experiences and
+  practical tools. I enjoy shipping clean, maintainable products and learning
+  across the stack. I care about code quality, clear communication, and
+  building things that last.
+
+# Newest first. `start` and `end` are printed as written ("Jun 2026", "2018");
+# write `end: Present` for the current role.
+experience:
+  - role: Senior Software Developer
+    company: dreifach.ai
+    start: Jun 2026
+    end: Present
+    highlights:
+      - Developing AI-focused software products for various insurers.
+
+  - role: Fullstack Software Developer
+    company: Atruvia AG
+    start: Mar 2025
+    end: May 2026
+    highlights:
+      - Developing backend microservices for financial software infrastructure.
+      - Building frontend interfaces for internal tooling and form management workflows.
+
+  - role: Fullstack Software Developer
+    company: CTS Eventim Solutions GmbH
+    start: 2018
+    end: 2025
+    highlights:
+      - Contributed to architectural design and implementation decisions alongside senior architects.
+      - Built microservices for digital ticketing and third-party integrations.
+      - Developed an internal toolchain for managing and configuring OpenAPI specifications.
+      - Designed an abstraction layer for multi-provider SMS delivery.
+      - Contributed Angular components to an in-house design system.
+
+  - role: Web Developer
+    company: WebAix
+    start: 2016
+    end: 2018
+    highlights:
+      - Delivered custom web solutions tailored to client requirements.
+      - Analyzed and interpreted tracking reports.
+
+# Every skill is written out as plain text in the PDF and also goes into
+# the PDF's keyword metadata, so name each one the way a job ad would.
+skills:
+  - label: Languages
+    items: [TypeScript, JavaScript, Go, Java, Kotlin, Dart, Groovy, HTML, (S)CSS]
+  - label: Frameworks
+    items: [React, Next.js, Angular, SvelteKit, Spring Boot, Flutter, Tailwind CSS]
+  - label: AI
+    items: [Agentic Development, LLM Application Development, MCP, Prompt Engineering]
+  - label: Tools
+    items: [Docker, Kubernetes, Git, PostgreSQL, MongoDB, Keycloak, Figma, CI/CD, Claude Code, Codex]
+  - label: Observability
+    items: [OpenTelemetry, Grafana, Prometheus, Kibana]
+
+education:
+  - degree: Bachelor of Science — Informatics
+    school: Universität Bremen
+    start: 2018
+    end: 2022
+  - degree: Apprenticeship in Software Development
+    school: Schulzentrum II Bremen
+    start: 2018
+    end: 2021

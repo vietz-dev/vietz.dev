@@ -4,6 +4,9 @@ ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
 ENV NODE_ENV production
 RUN apt-get update
+# Typst renders the CV PDF during `pnpm run build` (src/pages/CV_EN.pdf.ts).
+# The official image ships a static binary; keep its version in step with mise.toml.
+COPY --from=ghcr.io/typst/typst:0.15.1@sha256:032e292249bcd378480cc7c142cfa324b63ef8aadeb88d7e7230320c4c9c422f /bin/typst /usr/local/bin/typst
 COPY . /app
 WORKDIR /app
 
