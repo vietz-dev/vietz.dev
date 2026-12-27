@@ -27,3 +27,6 @@ vietz-design.zip
 
 # Impeccable developer-specific consent
 .impeccable/config.local.json
+
+# Cloudflare local development state
+.wrangler/
