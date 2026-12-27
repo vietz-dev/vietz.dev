@@ -17,10 +17,11 @@ article, `/cv`, the legal pages, stylesheets and `/CV_EN.pdf`. Wrangler is pinne
 in the lockfile; `pnpm exec wrangler deploy --dry-run` checks deployment
 configuration without uploading.
 
-`cloudflare-hosting-draft.de.txt` is an unapproved German draft, not the live
-privacy notice. Review its open questions and obtain legal wording approval.
-For staging, place the approved candidate only in the staging branch and its
-artifact; never let Fly deploy replacement-provider wording before cutover.
+`cloudflare-hosting-draft.de.txt` records the wording accepted for staging, not
+the live privacy notice. Review the open legal questions before publication.
+The staging branch and its artifact contain this candidate. Do not merge this
+branch into the Fly release path: switch the production workflow and notice
+together only during the approved cutover after staging passes.
 The direct upload path deploys the built `dist/` with `pnpm exec wrangler deploy`
 only after separate authorization. A public workers.dev preview requires its own
 authorization and configuration; this repository does not enable it. Connecting
