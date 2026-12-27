@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "vietz-dev",
+  "name": "vietz-dev-staging",
   "compatibility_date": "2026-08-25",
   "workers_dev": false,
   "preview_urls": false,

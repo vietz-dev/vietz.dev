@@ -1,4 +1,4 @@
-Für Staging angenommen – nicht veröffentlicht
+Für den autorisierten Umzug angenommen – bis zum Umzug nicht auf der bisherigen Produktionsseite veröffentlicht
 
 3. Hosting
 
@@ -6,7 +6,7 @@ Diese Website wird über Cloudflare Workers Static Assets bereitgestellt. Anbiet
 
 Die Verarbeitung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO. Das berechtigte Interesse besteht in der zuverlässigen und sicheren Bereitstellung der Website.
 
-Vor Veröffentlichung prüfen: konkrete Cloudflare-Vertragspartei, Auftragsverarbeitung, Drittlandtransfer und Garantien, tatsächliche Zugriffsdaten und Speicherfristen sowie Rechtsgrundlage. Diese Angaben hängen von der tatsächlichen Kontokonfiguration ab; der Entwurf ist keine Rechtsberatung.
+Die Kontoeinstellungen verweisen auf den Auftragsverarbeitungsvertrag der Self-Serve-Bedingungen. Die Protokollansicht zeigt unter anderem IP-Adressen und Pfade; der dort wählbare Zeitraum belegt keine vollständige Löschfrist. Vertragsanwendbarkeit, sämtliche Speicherfristen und die rechtliche Eignung bleiben ungeklärt; der Text ist keine Rechtsberatung.
 
 5. Schriftarten (lokal eingebunden)
 
